@@ -1167,6 +1167,8 @@ func _ready():
 					# the ShapeCast3D is instantiated for some reason...
 					var initial_rotation: Vector3 = global_rotation
 					if _should_follow:
+						initial_rotation = get_third_person_offset_rotation()
+
 						if follow_target is CollisionObject3D:
 							var follow_target_rid: RID = follow_target.get_rid()
 							_third_person_excluded_objects.append(follow_target_rid)
@@ -1559,6 +1561,10 @@ func _get_target_position_offset_distance_direction() -> Vector3:
 	Quaternion(follow_target.global_basis.x, vertical_rotation_offset) * \
 	Quaternion(follow_target.global_basis.y, horizontal_rotation_offset)
 
+## Rotation to match actual spring rather than whatever [Camera3D] happens to be
+func get_third_person_offset_rotation() -> Vector3:
+	var direction: Vector3 = (_get_target_position_offset_distance_direction() - _get_target_position_offset()).normalized()
+	return Vector3(-asin(direction.y), atan2(direction.x, direction.z), 0.0)
 
 func _set_follow_velocity(index: int, value: float) -> void:
 	_follow_velocity_ref[index] = value
@@ -1618,11 +1624,7 @@ func _set_third_person_camera(follow_position: Vector3) -> void:
 		_transform_output = camera_transform
 	elif _is_editor:
 		global_position = _get_target_position_offset_distance_direction()
-		global_rotation_degrees = Vector3(
-			rad_to_deg(-vertical_rotation_offset),
-			rad_to_deg(-horizontal_rotation_offset),
-				0
-		)
+		global_rotation = get_third_person_offset_rotation()
 		_transform_output = global_transform
 
 
